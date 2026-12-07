@@ -1,0 +1,4 @@
+*.json
+org_id
+.venv/
+__pycache__/
