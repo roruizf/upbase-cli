@@ -220,6 +220,21 @@ class Upbase:
     def update_task(self, task_id: str, **fields) -> None:
         request("PUT", self.o(f"tasks/{task_id}"), fields)
 
+    def members(self) -> list[dict]:
+        """Organization members: [{id (user id), email, name, role}]."""
+        out = []
+        for m in request("GET", self.o("users")) or []:
+            u = m.get("user") or {}
+            out.append({"id": u.get("id"), "email": m.get("email") or u.get("email"),
+                        "name": f"{u.get('first_name', '')} {u.get('last_name', '')}".strip(), "role": m.get("org_role")})
+        return out
+
+    def assign(self, task_id: str, user_id: str) -> None:
+        request("POST", self.o(f"tasks/{task_id}/assign/{user_id}"))
+
+    def unassign(self, task_id: str, user_id: str) -> None:
+        request("DELETE", self.o(f"tasks/{task_id}/unassign/{user_id}"))
+
     def delete_task(self, task_id: str) -> None:
         request("DELETE", self.o(f"tasks/{task_id}"))
 

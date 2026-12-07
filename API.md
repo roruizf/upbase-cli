@@ -47,6 +47,8 @@ Task status: 1 open, 10 done. Task `lists` read back as objects `{id, title, sta
 |---|---|---|
 | login | `POST auth {"email","password"}` | `data.access_token` + `data.refresh_token`; used by `upbase login` |
 | upload | `POST organizations/{org}/upload-file` (multipart, field `file`) | returns an image object `{type,url,org_url,org_width,org_height,file_name,cloud_name,cloud_id,file_size}` |
+| members | `GET organizations/{org}/users` | `[{email, org_role, user{id,…}}]` |
+| assign | `POST organizations/{org}/tasks/{id}/assign/{user_id}` | task `users[].is_assignee`; unassign `DELETE …/unassign/{user_id}` (not tested) |
 | avatar | `PUT profile {"avatar": <image object from upload-file>}` | a plain URL string is rejected (`sdkcm.Image`) |
 
 Project module switches are booleans on the list: `tasks`, `docs`, `files`, `links`, `calendar`,

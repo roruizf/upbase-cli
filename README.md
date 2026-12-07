@@ -37,12 +37,13 @@ JSON by default (for agents); `--human` for compact text. Projects and folders a
 |---|---|
 | `whoami` | check the session |
 | `login EMAIL` | email + password login (asks the password) |
+| `members` | organization members (id, email, role) |
 | `projects [--folders] [--counts]` | project/folder tree |
 | `project-create TITLE [--folder F] [--is-folder]` | new project or folder |
 | `project-rename P TITLE` · `project-move P --to F\|root` · `project-delete P --yes` | organize |
 | `tasks [--project P]... [--overdue] [--due-before D] [--no-date] [--search Q]` | open tasks |
 | `task ID [--comments]` | one task |
-| `task-add TITLE [--project P]... [--due D] [--start D] [--desc T] [--html H] [--priority low\|medium\|high] [--every 15d]` | create |
+| `task-add TITLE [--project P]... [--due D] [--start D] [--desc T] [--html H] [--priority low\|medium\|high] [--every 15d] [--assign WHO]...` | create (WHO: email, user id or `me`) |
 | `task-update ID [--title] [--due] [--desc] [--project P]... [--every 15d] [--no-repeat]` | edit |
 | `task-done ID... [--end]` · `task-reopen ID...` · `task-delete ID... --yes` | status |
 | `comment ID TEXT` | comment on a task |

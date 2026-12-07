@@ -84,6 +84,7 @@ def slim_task(t: dict, org: str) -> dict:
         "start": local_day(t.get("start_date")),
         "repeat": (t.get("recur_opt") or "").split("RRULE:")[-1] or None,
         "status": "done" if t.get("status") == DONE else "open",
+        "assignees": [f"{x.get('first_name', '')} {x.get('last_name', '')}".strip() for x in t.get("users") or [] if x.get("is_assignee")],
         "priority": t.get("priority") or None,
         "subtasks": f"{t.get('sub_task_completed_count', 0)}/{t.get('sub_task_count', 0)}" if t.get("sub_task_count") else None,
         "url": f"{APP}/{org}/schedule/day?t={t['id']}",
@@ -234,11 +235,27 @@ def _task_fields(a) -> dict:
     return f
 
 
+def _user_id(ub, who: str) -> str:
+    """'me', an email or a user id -> user id."""
+    if who == "me":
+        return ub.profile()["id"]
+    for m in ub.members():
+        if who in (m["id"], m["email"]):
+            return m["id"]
+    raise SystemExit(f"Unknown member: {who}. Members: " + ", ".join(m["email"] or "?" for m in ub.members()))
+
+
+def _assign(ub, tid: str, who: list[str] | None) -> None:
+    for w in who or []:
+        ub.assign(tid, _user_id(ub, w))
+
+
 def cmd_task_add(ub, a):
     ids = project_ids(ub, a.project)
     fields = _task_fields(a)
     fields.pop("title", None)
     tid = ub.create_task(a.title, ids, **fields)
+    _assign(ub, tid, a.assign)
     out(a, slim_task(ub.task(tid), ub.org))
 
 
@@ -246,9 +263,11 @@ def cmd_task_update(ub, a):
     f = _task_fields(a)
     if a.project:
         f["lists"] = project_ids(ub, a.project)
-    if not f:
+    if not f and not a.assign:
         raise SystemExit("Nothing to update.")
-    ub.update_task(a.id, **f)
+    if f:
+        ub.update_task(a.id, **f)
+    _assign(ub, a.id, a.assign)
     out(a, slim_task(ub.task(a.id), ub.org))
 
 
@@ -392,8 +411,10 @@ def build() -> argparse.ArgumentParser:
         s.add_argument("--every", help="repeat: 15d, 2w, 1m, 1y (needs --due)")
         s.add_argument("--no-repeat", action="store_true", help="remove the repeat rule")
         s.add_argument("--field", action="append", metavar="K=V", help="extra raw field (JSON value allowed)")
+        s.add_argument("--assign", action="append", metavar="WHO", help="assign to a member: email, user id or 'me' (repeatable)")
 
     add("whoami", cmd_whoami, "check the session")
+    add("members", lambda ub, a: out(a, ub.members()), "list organization members")
     s = add("login", cmd_login, "log in with email + password (asks the password; never prints tokens)"); s.add_argument("email")
 
     s = add("projects", cmd_projects, "list projects and folders as a tree")
