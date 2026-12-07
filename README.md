@@ -16,6 +16,12 @@ uv venv --python 3.12 && uv pip install -e .
 
 ## Getting a session (once)
 The refresh token rotates, so the CLI needs its own login, separate from your browser's.
+
+Email + password accounts: run `upbase login you@example.com` in your own terminal; it asks the
+password and stores only the tokens. Several accounts: `upbase --profile NAME login …` keeps a
+separate session in `~/.config/upbase/session-NAME.json` (or set `$UPBASE_PROFILE`).
+
+Google sign-in accounts (no password):
 1. Open an incognito window, sign in at app.upbase.io.
 2. DevTools console:
    `copy(JSON.stringify({access_token: localStorage.access_token, refresh_token: localStorage.refresh_token}))`
@@ -30,6 +36,7 @@ JSON by default (for agents); `--human` for compact text. Projects and folders a
 | Command | What |
 |---|---|
 | `whoami` | check the session |
+| `login EMAIL` | email + password login (asks the password) |
 | `projects [--folders] [--counts]` | project/folder tree |
 | `project-create TITLE [--folder F] [--is-folder]` | new project or folder |
 | `project-rename P TITLE` · `project-move P --to F\|root` · `project-delete P --yes` | organize |

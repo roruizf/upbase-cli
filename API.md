@@ -42,6 +42,17 @@ Task status: 1 open, 10 done. Task `lists` read back as objects `{id, title, sta
 | due date | `due_date` accepts ISO string or unix seconds | clearing it over HTTP not found (null ignored, "" / 0 rejected) |
 | plan | `GET /organizations/{org}/subscriptions/current-plan` | PREMIUM, `upper_limit` 5 |
 
+## Verified in stage 3 (2026-12-07)
+| Op | Call | Notes |
+|---|---|---|
+| login | `POST auth {"email","password"}` | `data.access_token` + `data.refresh_token`; used by `upbase login` |
+| upload | `POST organizations/{org}/upload-file` (multipart, field `file`) | returns an image object `{type,url,org_url,org_width,org_height,file_name,cloud_name,cloud_id,file_size}` |
+| avatar | `PUT profile {"avatar": <image object from upload-file>}` | a plain URL string is rejected (`sdkcm.Image`) |
+
+Project module switches are booleans on the list: `tasks`, `docs`, `files`, `links`, `calendar`,
+`messages`, `chat`, `profit` (plus `list_status`, `allow_guest`, `default_task_view`, `close_flag`,
+`company_id`, `start_date`, `due_date`).
+
 ## Seen in the bundle, not yet tested
 Docs `organizations/{org}/lists/{list}/docs[/{id}]`, comments, tags, stages (sections),
 messages, list create/delete (`POST organizations/{org}/lists`?, `DELETE .../lists/{id}`),

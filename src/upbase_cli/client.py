@@ -15,7 +15,14 @@ import urllib.request
 from typing import Any
 
 BASE = os.environ.get("UPBASE_API", "https://api.upbase.io/v1/")
-SESSION = os.path.expanduser(os.environ.get("UPBASE_SESSION", "~/.config/upbase/session.json"))
+
+
+def session_path() -> str:
+    """$UPBASE_SESSION, else ~/.config/upbase/session.json, or session-<profile>.json with $UPBASE_PROFILE."""
+    if os.environ.get("UPBASE_SESSION"):
+        return os.path.expanduser(os.environ["UPBASE_SESSION"])
+    prof = os.environ.get("UPBASE_PROFILE")
+    return os.path.expanduser(f"~/.config/upbase/session{'-' + prof if prof else ''}.json")
 
 DONE, OPEN = 10, 1
 TIMEOUT = float(os.environ.get("UPBASE_TIMEOUT", "120"))  # deleting a Drive-embed note can take >30 s
@@ -30,19 +37,33 @@ class UpbaseError(Exception):
 
 
 def _load() -> dict:
+    path = session_path()
     try:
-        with open(SESSION) as f:
+        with open(path) as f:
             return json.load(f)
     except FileNotFoundError:
-        raise SystemExit(f"No session at {SESSION}. See README: 'Getting a session'.")
+        raise SystemExit(f"No session at {path}. Run `upbase login EMAIL` (see README: 'Getting a session').")
 
 
 def _save(s: dict) -> None:
-    tmp = SESSION + ".tmp"
-    with open(tmp, "w") as f:
+    path = session_path()
+    os.makedirs(os.path.dirname(path), mode=0o700, exist_ok=True)
+    tmp = path + ".tmp"
+    fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+    with os.fdopen(fd, "w") as f:
         json.dump(s, f)
     os.chmod(tmp, 0o600)
-    os.replace(tmp, SESSION)
+    os.replace(tmp, path)
+
+
+def login(email: str, password: str) -> None:
+    """Email + password login (POST auth); saves a fresh token pair for this CLI only."""
+    code, out = _send("POST", "auth", {"email": email, "password": password})
+    d = (out or {}).get("data") or {}
+    if code != 200 or not d.get("access_token"):
+        out = {k: v for k, v in (out or {}).items() if k != "data"}
+        raise UpbaseError(code, out, "POST", "auth")
+    _save({"access_token": d["access_token"], "refresh_token": d.get("refresh_token")})
 
 
 def _parse(raw: bytes) -> Any:

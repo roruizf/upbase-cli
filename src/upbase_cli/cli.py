@@ -13,7 +13,7 @@ import os
 import sys
 from zoneinfo import ZoneInfo
 
-from .client import DONE, OPEN, Upbase, UpbaseError
+from .client import DONE, OPEN, Upbase, UpbaseError, login, session_path
 
 APP = "https://app.upbase.io"
 def _system_tz() -> str:
@@ -361,11 +361,20 @@ def cmd_trash_purge(ub, a):
     out(a, {"purged": a.ids})
 
 
+def cmd_login(ub, a):
+    import getpass
+    pw = getpass.getpass(f"Upbase password for {a.email}: ")
+    login(a.email, pw)
+    me = ub.profile()
+    out(a, {"logged_in": me.get("email"), "session": session_path()})
+
+
 # ---------- parser
 def build() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="upbase", description="Unofficial Upbase CLI (private web API).")
     p.add_argument("--human", action="store_true", help="compact text instead of JSON")
     p.add_argument("--org", help="organization id (default: the only one, or $UPBASE_ORG)")
+    p.add_argument("--profile", help="session profile, e.g. 'agent' -> ~/.config/upbase/session-agent.json (or $UPBASE_PROFILE)")
     sp = p.add_subparsers(dest="cmd", required=True)
 
     def add(name, fn, help_):
@@ -385,6 +394,7 @@ def build() -> argparse.ArgumentParser:
         s.add_argument("--field", action="append", metavar="K=V", help="extra raw field (JSON value allowed)")
 
     add("whoami", cmd_whoami, "check the session")
+    s = add("login", cmd_login, "log in with email + password (asks the password; never prints tokens)"); s.add_argument("email")
 
     s = add("projects", cmd_projects, "list projects and folders as a tree")
     s.add_argument("--folders", action="store_true", help="folders only")
@@ -449,6 +459,8 @@ def build() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     a = build().parse_args(argv)
+    if a.profile:
+        os.environ["UPBASE_PROFILE"] = a.profile
     try:
         a.fn(Upbase(a.org), a)
     except UpbaseError as e:
